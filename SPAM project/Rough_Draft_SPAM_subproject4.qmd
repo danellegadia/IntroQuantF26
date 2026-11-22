@@ -23,6 +23,7 @@ install.packages("ggsignif")
 SubProject4 <- 
   read_excel("Copy of SPAM SubProject 4 Inoculated Seeded Plots (1).xlsx", 
              sheet = "PlantDensity1") 
+view(SubProject4)
 
 SpeciesList<-
   read_excel("MainSpeciesListOCVeg.xlsx") |> 
@@ -36,22 +37,34 @@ SpeciesList<-
 ```{r}
 cleaned_SP4 <- SubProject4 |> 
   group_by(Plot, `Spp Height`, `Species Code`) |> 
-  separate(Plot, into = c("Plot", "Treatment", by = " "))
+  separate(Plot, into = c("Plot", "Treatment", by = " ")) |> 
+  mutate(Treatment = 
+           case_when(Treatment == "Costal" ~ "Coastal",
+            Treatment == "No" ~ "Control", TRUE ~ Treatment)) 
 
-SP4_SpeciesList = cleaned_SP4 |>  
-  full_join(SpeciesList, by == "Species Code")
+#if_else(question, value if TRUE, value if FALSE)
 
-#to do from amy - join with species list
-#spp code is the blocking factor not treatment.
+#case when combining if else ? 
+#case_when(question 1 ~ answer 1, question 2 ~ answer 2,TRUE ~ everything else)
 
-#note to self:
+
+#mutate()
+
+SP4_SpeciesList <- left_join(cleaned_SP4, SpeciesList, by = "Species Code")
+view(SP4_SpeciesList)
+
+#to do from amy - join with species list --- yayayayayayay done
+#spp code is the blocking factor not treatment ----okok do in anova
+
 
 ```
 
-## Summary Table
+## Summary Table 
 
 ```{r}
 #include measures of center and variability, sample sizes, and statistical test results 
+#A summary table relevant to your research questions that should include measures of center and variability, sample sizes, and statistical test results (if appropriate).
+#This is an initial summary table to understand the data. 
 
 summary <- SP4_SpeciesList |> 
   group_by(`Species Code`, Treatment) |> 
@@ -59,8 +72,8 @@ summary <- SP4_SpeciesList |>
             sd_height = sd(`Spp Height`, na.rm = TRUE),
             n = n(),
             se_height = sd_height/sqrt(n),
-            mean_count = mean(`Spp Count`))
-
+            mean_count = mean(`Spp Count`),
+            .groups = "drop")
 summary
 ```
 
@@ -69,9 +82,14 @@ summary
 ```{r}
 #time to make graphs and check out what data looks like
 
-ggplot(cleaned_SP4) +
-  aes(x = `Species Code`, y = `Spp Height`, color = Plot) +
-  geom_boxplot()
+ggplot(SP4_SpeciesList |> 
+         filter(!is.na(Nativity))) +
+  aes(x = Treatment, y = `Spp Height`, fill = Nativity) +
+  geom_boxplot()+
+  labs(
+    x = 
+    y =   
+  )
 #wow a colorful mess. 
     
 ggplot(SubProject4) +
@@ -86,13 +104,27 @@ ggplot(SubProject4) +
 #a little better? I can hardly even read the plot names. is there is a way to work around so much data that was collect. 
 ```
 
-## ANOVA Analysis
+## ANOVA - Test of Assumptions
 
 ```{r}
-#1 anova analysis that includes both treatment variables and blocking on the response variable 
-#test of assumptions should be fully described
-#results of tests with interactions should be reported in ANOVA table 
-#graph
+#outliers
+#normality 
+#homogenity of variance
+
+
+```
+
+## ANOVA - Analysis
+
+```{r}
+
+
+#One ANOVA analysis that includes both treatment variables and blocking on the response variable of your choice 
+#i. Tests of assumptions should be fully described in your analysis script but only reported as necessary in your paper
+#ii. Results of tests with interactions should be reported in an ANOVA table; relevant test statistics may be repeated in text or on figures.
+#iii. A graph of your choice
+
+
 #normality test
 
 
@@ -102,6 +134,8 @@ ggpubr::ggqqplot(residuals(model))
 #species code is the new block. 
 #test of normality
 #Subproject 4 data does not look normal from the residuals vs fitted graph. The residuals vs fitted graph shows heterscadisity. The qq plot does not show normal data.
+#ex. model <- lm (response ~ treatment + block, data = df) 
+#ex. anova(model)
 
 
 
@@ -123,6 +157,8 @@ summary(model_aov)
 TukeyHSD(model_aov)
 #note to self: this doesn't work. what? why?
 ```
+
+## ANOVA - Figures
 
 ```{r}
 summary_stats <- SubProject4 |> 
@@ -147,13 +183,24 @@ ggplot(summary_stats) +
 #note to self: consider grouping or removing soem of the species code or the plot. 
 ```
 
-## Regression Analysis
+## Regression - Test of Assumptions
 
 ```{r}
+
+```
+
+## Regression - Analysis
+
+```{r}
+#One regression analysis (chlorophyll vs. height, or other)
+#i. A graph of your choice with the best fit line formula, p-value and R-squared reported on the graph
+
+
+
 model_lm <- lm(`Spp Height` ~ `Species Code` + Plot, SubProject4) 
 plot(model_lm)
 summary(model_lm)
-#Q - from amy : are the species that are the most abundanty also the tallest??
+#Q - from amy : are the species that are the most abundanty also the tallest??, consider count and height 
 
 #normality test
 #From the Residuals vs Fitted graph, it does not show homoscedasticity. The spread is not the same across the horizontal line on the graph. The qq plot also shows the data is not normal. 
@@ -172,6 +219,8 @@ summary(model_lm)
 #statistical test
 #BRANIG, NUTTEX, and no dust have a significant p value < 0.05. Inland dust has a greater strength signifcance, with a p value of 0.0017. Because the model p value is 8.923e-10, I can reject the null hypothesis. This means that the model is statistically significant. 
 ```
+
+## Regression - Figures
 
 ```{r}
 lm <- ggplot(SubProject4) + 
