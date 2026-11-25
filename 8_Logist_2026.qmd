@@ -16,6 +16,8 @@ load(file = "Demo Data Files/S4E2e.RData")
 guppy <- read.csv(file = "Demo Data Files/chap17f9_1GuppyColdDeath.csv")
 lions <- read.csv(file = "Demo Data Files/chap17e1LionNoses.csv")
 earthworms <- read.csv(file = "Demo Data Files/chap17q17EarthwormsAndNitrogen.csv")
+
+#when this quarter ends do i still have access to the github rep.should i download the files? 
 ```
 
 Load packages
@@ -48,6 +50,8 @@ If we try just a scatter, we're going to miss out on observations because they a
 ggplot(gcn)+
   aes(macro, presence)+
   geom_point()
+
+#best to use jitter when the points overlap 
 ```
 
 It's better if we add some jitter so we can see all the observations.
@@ -56,6 +60,10 @@ It's better if we add some jitter so we can see all the observations.
 ggplot(gcn)+
   aes(x = macro, y = presence)+
   geom_jitter(height = 0.1, shape = 1)
+
+#height and shape scales the graph points
+#lower odds of finding a newt when there is less vegetation
+
 ```
 
 Another way to do it is with geom_count(), which sizes the circle based on how many overlapping observations it contains.
@@ -66,6 +74,8 @@ aes(macro, presence)+
   geom_count()
 
 newt_plot
+
+#gives a scale of size for how many 
 ```
 
 What variables are here?
@@ -93,6 +103,9 @@ The setup of this function is the same as for `lm(),` except that we specify a *
 newt.glm <- glm(presence ~ macro, data = gcn, family = binomial(link = "logit"))
 
 summary(newt.glm)
+
+#(dependent ~ independent)
+#shows that macro is statistically significant in relation to the presence 
 ```
 
 Is macro statistically significant? What does that mean?
@@ -107,7 +120,7 @@ newt.glm$deviance
 newt.glm$null.deviance
 
 
-1 - (newt.glm$dev /newt.glm$null)
+1 - (newt.glm$dev /newt.glm$null) #gives r^2
 ```
 
 Not that good of a predictor! Let's look at the plot:
@@ -115,6 +128,8 @@ Not that good of a predictor! Let's look at the plot:
 ```{r}
 newt_plot+
   stat_smooth(method="glm", method.args=list(family="binomial"), se=FALSE)
+
+
 ```
 
 What is the likelihood of finding a newt if you have 50% cover of macrophytes on your pond?
@@ -124,6 +139,7 @@ What is the likelihood of finding a newt if you have 50% cover of macrophytes on
 newt.glm
 
 nd <- data.frame(macro = c(40, 50, 60)) # This creates a new data frame with some x values
+#
 
 nd # let us look at them
 
@@ -147,12 +163,16 @@ guppy <- guppy %>%
          mortality = as.numeric(as.character(mortality)))
 
 glimpse(guppy)
+
+#
 ```
 
 #### Step 1: Plot the Data
 
 ```{r}
-guppyplot <- 
+guppyplot <- ggplot(guppy) +
+  aes(x = exposureDurationMin, y = mortality)+
+  geom_jitter()
 
 guppyplot
 ```
@@ -160,7 +180,7 @@ guppyplot
 #### Step 2: make the model. Is duration exposure a significant predictor of guppy death?
 
 ```{r}
-guppymod <- glm()
+guppymod <- glm(mortality ~ exposureDurationMin, data = guppy, family = binomial (link ="logit"))
 
 summary(guppymod)
 
@@ -171,6 +191,11 @@ summary(guppymod)
 ```{r}
 # calculate the D^2
 
+
+guppymod$deviance
+guppymod$null.deviance
+
+1 - (guppymod$dev /guppymod$null.deviance) #gives r^2
 ```
 
 #### Step 4: Plot your data again and add a smoothed logistic regression line.
@@ -185,7 +210,9 @@ guppyplot +
 #### Step 5: What is the LD50 (or lethal dose/duration) at with 50% of the guppies die?
 
 ```{r}
+nd <- data.frame(exposureDurationMin = c(6.9,6.95, 6.97))
 
+predict(guppymod, newdata = nd, type = "response")
 ```
 
 ## Multiple Logistic Regression - using STEPWISE regression
@@ -216,6 +243,8 @@ newt_mod <- glm(presence ~ 1, data = gcn, family = binomial)
 
 # this function tests all the other variables for their
 add1(newt_mod, gcn, test = "Chisq")
+
+#best AIC has the lowest number. HSI has the smallest number 
 ```
 
 We look to see which one has the GREATEST reduction in the AIC score, then add that variable to the systematic component of our model in place of the 1 we had before.
@@ -237,6 +266,8 @@ And we do our comparison of AIC scores again.
 ```{r}
 newt_mod <- glm(presence ~ HSI, data = gcn, family = binomial)
 add1(newt_mod, gcn, test = "Chisq")
+
+#area,dry, and land have a good AIC and pvalue. using area because its the lowest 
 ```
 
 repeat...
@@ -244,6 +275,8 @@ repeat...
 ```{r}
 newt_mod <- glm(presence ~ HSI + area, data = gcn, family = binomial)
 add1(newt_mod, gcn, test = "Chisq")
+
+#this is a strong model fit. 
 ```
 
 ```{r}
@@ -265,12 +298,16 @@ Let's check our our final model!
 
 ```{r}
 summary(newt_mod)
+
+#
 ```
 
 And calculate our D\^2
 
 ```{r}
 1 - (newt_mod$dev /newt_mod$null)
+
+#
 ```
 
 better than before!

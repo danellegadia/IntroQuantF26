@@ -186,13 +186,19 @@ bird_df
 #### Chi-square test:
 
 ```{r}
-
+bird_test <- chisq_test(bird)
 ```
 
 #### Pearson Residuals/Plot:
 
 ```{r}
+BirdPear <- pearson_residuals(bird_test)
 
+BirdPear |>  as_tibble() |> 
+  mutate(Birds = rownames(bird)) |> 
+  pivot_longer(1:5, names_to = "Habitats", values_to = "Residuals") |> 
+  aes(x = Habitats, y = Residuals, fill = Birds)
+  
 ```
 
 ### Example 3: Invertebrate Habitats
@@ -242,4 +248,6 @@ ratio <- c(9,3,3,1)
 ```{r}
 my.good <- chisq.test(Obs.values, p = ratio, rescale.p = TRUE)
 my.good
+
+#pvalue shows this is in hardy wineburg equil 
 ```

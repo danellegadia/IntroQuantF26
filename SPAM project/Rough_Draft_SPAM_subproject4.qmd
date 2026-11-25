@@ -59,7 +59,7 @@ view(SP4_SpeciesList)
 
 ```
 
-## Summary Table 
+## Summary Table
 
 ```{r}
 #include measures of center and variability, sample sizes, and statistical test results 
