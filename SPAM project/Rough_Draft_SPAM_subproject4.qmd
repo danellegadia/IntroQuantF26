@@ -86,22 +86,22 @@ ggplot(SP4_SpeciesList |>
          filter(!is.na(Nativity))) +
   aes(x = Treatment, y = `Spp Height`, fill = Nativity) +
   geom_boxplot()+
-  labs(
-    x = 
-    y =   
-  )
-#wow a colorful mess. 
-    
-ggplot(SubProject4) +
-  aes(y = `Spp Height`) +
-  geom_histogram()+
-  facet_grid(~`Species Code`)
-#still a mess
+  labs(x = "Treatment", y = "Species Height")
+#I made this boxplot to understand the relationship between treatments, height, and nativity. The NonnNative plants generally grow higher than the Native plants across all treatments. The NonNative plants in Coastal and Inland treatments have a higher mean than the Native plants.  
 
-ggplot(SubProject4) +
-  aes(x = Plot, y = `Spp Height`) +
+ggplot(SP4_SpeciesList |> 
+         filter(!is.na(Nativity))) +
+  aes(x = Treatment, y = `Spp Height`) +
+  geom_col()+
+  facet_grid(~`Nativity`)
+#I made this histogram to visualize the
+#ask why native has higher height than nonnative ..??
+
+ggplot(SP4_SpeciesList |> 
+       filter(!is.na(Nativity))) +
+  aes(x = Treatment, y = `Spp Height`, colour = `Nativity`) +
   geom_jitter()
-#a little better? I can hardly even read the plot names. is there is a way to work around so much data that was collect. 
+#
 ```
 
 ## ANOVA - Test of Assumptions
@@ -111,7 +111,20 @@ ggplot(SubProject4) +
 #normality 
 #homogenity of variance
 
+model  <- lm(`Spp Height` ~ Treatment +`Species Code`, data = SP4_SpeciesList)
+plot(model)
 
+ggpubr::ggqqplot(residuals(model))
+#creates a qq plot of residuals. residuals all plot within the gray area, data looks normal. 
+
+plot(model, which = 1)
+#variance is not symmetrical above and below the red line. 
+
+shapiro.test(residuals(model))
+#non significant pvalue. data is normal 
+
+SP4_SpeciesList |> rstatix::levene_test(model)
+#ok doesnt work?
 ```
 
 ## ANOVA - Analysis
@@ -128,20 +141,14 @@ ggplot(SubProject4) +
 #normality test
 
 
-model  <- lm(`Spp Height` ~ Treatment +`Species Code`, data = SubProject4)
-plot(model)
-ggpubr::ggqqplot(residuals(model))
+model  <- lm(`Spp Height` ~ Treatment +`Species Code`, data = SP4_SpeciesList)
+anova(model)
 #species code is the new block. 
 #test of normality
 #Subproject 4 data does not look normal from the residuals vs fitted graph. The residuals vs fitted graph shows heterscadisity. The qq plot does not show normal data.
 #ex. model <- lm (response ~ treatment + block, data = df) 
 #ex. anova(model)
 
-
-
-SubProject4 |> rstatix::levene_test(`Spp Height` ~ `Species Code` + Plot)
-#levene's test/test of variance. 
-#note to self: this doesn't work? but why?
 
 
 ```
