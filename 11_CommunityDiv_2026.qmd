@@ -76,9 +76,13 @@ Another format that is often useful for analyzing communities is a species matri
 
 ```{r}
 ps
+#this has column names and row names
 
 ps |> class()
+#table means its a matrix
 
+t(ps)
+#t transposes the data. another format of data. 
 ```
 
 In this format, species are on the columns, sites/samples are on the rows. In the cells, 0 means that species was not found in that sample, while 1 means it was present. This particular dataset does not have abundance information, only presence/absence.
@@ -87,8 +91,8 @@ If our data comes in tidy, like it was in "plrich", we can convert it to a matri
 
 ```{r}
 plrich_wide <- plrich |> 
-  mutate(Present = 1) |> 
-  pivot_wider(names_from = Site, values_from = Present, values_fill = 0)
+  mutate(Present = 1) |> #makes a column where present is 1 
+  pivot_wider(names_from = Site, values_from = Present, values_fill = 0) #values_fill adds a value where there would be an NA, but we want it to be 0
 
 plrich_wide
 
@@ -103,6 +107,8 @@ plrich_matrix <- plrich_wide[2:ncol(plrich_wide)] |>
 rownames(plrich_matrix) <- plrich_wide$Species
 
 plrich_matrix
+
+#takes data from tidy to matrix 
 ```
 
 To do it backwards:
@@ -127,16 +133,22 @@ Species richness barely needs a special function - its just a matter of using a 
 
 ```{r}
 Freshies |> nrow()
+
+#counts species 
 ```
 
 ```{r}
 ps |> colSums()
+
+#ps is the matrix. now we want the species richness per site. only works for presence/absence matrix. 
 ```
 
 ```{r}
 plrich |> 
   group_by(Site) |> 
   count()
+
+#same numbers as before for row count 
 ```
 
 ```{r}
@@ -147,8 +159,10 @@ psa |>
   count()
 
 psa |> 
-  mutate_all(~ case_when(. > 0 ~ 1, . == 0 ~ 0)) |> 
+  mutate_all(~ case_when(. > 0 ~ 1, 
+                         . == 0 ~ 0)) |> #the period means to look in the row
   colSums()
+
 ```
 
 ## Diversity Indices
@@ -243,6 +257,7 @@ A similarity of 1 would be perfect overlap, and similarity of 0 would mean nothi
 #Second way to calculate it, same output, just using Base R function instead of the vegan one.
 1 - dist(fruit, method = "binary")
 
+
 ```
 
 The output is a matrix - the samples (hornbill species) are on both the rows and the columns, and where they intersect is the pairwise similarity between those two species. What can we take away from this one?
@@ -297,7 +312,7 @@ plot(ps.hc)
 
 Which of our hypotheses above were correct?
 
-- The
+- The site is the most important factor.
 
 ### Abundance
 
@@ -346,10 +361,12 @@ vegdist(antfire, method = "bray")
 
 ### Dendrogram Example #2:
 
-What is a more powerful determinant of ant community, soil type or fire regime?
+What is a more powerful determinant of ant community, soil type or fire regime? -
 
 ```{r}
 d <- dist(antfire, method = "euclidean")
 h <- hclust(d)
 plot(h)
+
+#longer stem means different, short stem is similar 
 ```
