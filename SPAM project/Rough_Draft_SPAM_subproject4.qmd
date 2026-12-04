@@ -75,6 +75,17 @@ summary <- SP4_SpeciesList |>
             mean_count = mean(`Spp Count`),
             .groups = "drop")
 summary
+
+
+summary_stats <- SubProject4 |> #this is the old one, delete this one 
+  group_by(Plot, `Species Code`) |> 
+  summarize(mean_height = mean(`Spp Height`, na.rm = TRUE),
+            sd_height = sd(`Spp Height`, na.rm = TRUE),
+            n = n(),
+            se_height = sd_height/sqrt(n))
+summary_stats
+#summary stat table. 
+#note to self:not helpful, consider grouping by plot number, plot treatment, invasive or native species.
 ```
 
 ## Exploratory Data Analysis
@@ -94,19 +105,19 @@ ggplot(SP4_SpeciesList |>
   aes(x = Treatment, y = `Spp Height`) +
   geom_col()+
   facet_grid(~`Nativity`)
-#I made this histogram to visualize the
-#ask why native has higher height than nonnative ..??
+#I made this histogram to visualize the growth of the various treatments. Across both native and non-native species the inland generally grew taller plants. The histogram also shows that the native species were taller than the non-native plants that were sampled. 
 
 ggplot(SP4_SpeciesList |> 
        filter(!is.na(Nativity))) +
   aes(x = Treatment, y = `Spp Height`, colour = `Nativity`) +
   geom_jitter()
-#
+#I made this jitter plot to visualize data to show the indiviual points to better understand the outliers. From this graph, the data shows that the inland treatment grows taller because of an outlier. This type of graph provides more understanding that the histogram did not provide. 
 ```
 
 ## ANOVA - Test of Assumptions
 
 ```{r}
+#i. Tests of assumptions should be fully described in your analysis script but only reported as necessary in your paper
 #outliers
 #normality 
 #homogenity of variance
@@ -124,21 +135,13 @@ shapiro.test(residuals(model))
 #non significant pvalue. data is normal 
 
 SP4_SpeciesList |> rstatix::levene_test(model)
-#ok doesnt work?
+#ok doesnt work? TO DOOOO
 ```
 
 ## ANOVA - Analysis
 
 ```{r}
-
-
-#One ANOVA analysis that includes both treatment variables and blocking on the response variable of your choice 
-#i. Tests of assumptions should be fully described in your analysis script but only reported as necessary in your paper
 #ii. Results of tests with interactions should be reported in an ANOVA table; relevant test statistics may be repeated in text or on figures.
-#iii. A graph of your choice
-
-
-#normality test
 
 
 model  <- lm(`Spp Height` ~ Treatment +`Species Code`, data = SP4_SpeciesList)
@@ -151,32 +154,44 @@ anova(model)
 
 
 
-```
-
-```{r}
-
-model_aov<- aov(`Spp Height` ~ `Species Code` + Plot, SubProject4)
-summary(model_aov)
+model_aov<- aov(`Spp Height` ~ `Species Code` + Plot, SubProject4)#this is the old one, delete this one
+summary(model_aov) #this is the old one- delete this one 
 #statistical test
 #The summary table shows that species code has a significant effect on plant height(p value 5.86e-11). Plot has a significant effect of plant height (p value 0.0342) but not as strong as species code. This makes sense, each species has a differnt average growth height. 
 
 
 TukeyHSD(model_aov)
-#note to self: this doesn't work. what? why?
+#note to self: this doesn't work. what? why? TO DOOOOO
+
+
 ```
 
 ## ANOVA - Figures
 
 ```{r}
-summary_stats <- SubProject4 |> 
-  group_by(Plot, `Species Code`) |> 
+#iii. A graph of your choice
+#TO DOOO FIGURESSS 
+
+ggplot(summary) +
+  aes(x = Treatment, y = `Species Code`) +
+  geom_col() +
+  geom_errorbar(
+    aes(
+      ymin = mean_height - se_height, 
+      ymax = mean_height + se_height), 
+    width = 0.2)
+
+
+summary <- SP4_SpeciesList |> 
+  group_by(`Species Code`, Treatment) |> 
   summarize(mean_height = mean(`Spp Height`, na.rm = TRUE),
             sd_height = sd(`Spp Height`, na.rm = TRUE),
             n = n(),
-            se_height = sd_height/sqrt(n))
-summary_stats
-#summary stat table. 
-#note to self:not helpful, consider grouping by plot number, plot treatment, invasive or native species.
+            se_height = sd_height/sqrt(n),
+            mean_count = mean(`Spp Count`),
+            .groups = "drop")
+summary
+
 
 
 ggplot(summary_stats) + 
