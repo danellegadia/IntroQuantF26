@@ -42,19 +42,10 @@ cleaned_SP4 <- SubProject4 |>
            case_when(Treatment == "Costal" ~ "Coastal",
             Treatment == "No" ~ "Control", TRUE ~ Treatment)) 
 
-#if_else(question, value if TRUE, value if FALSE)
 
-#case when combining if else ? 
-#case_when(question 1 ~ answer 1, question 2 ~ answer 2,TRUE ~ everything else)
-
-
-#mutate()
 
 SP4_SpeciesList <- left_join(cleaned_SP4, SpeciesList, by = "Species Code")
 view(SP4_SpeciesList)
-
-#to do from amy - join with species list --- yayayayayayay done
-#spp code is the blocking factor not treatment ----okok do in anova
 
 
 ```
@@ -84,7 +75,7 @@ summary_stats <- SubProject4 |> #this is the old one, delete this one
             n = n(),
             se_height = sd_height/sqrt(n))
 summary_stats
-#summary stat table. 
+
 #note to self:not helpful, consider grouping by plot number, plot treatment, invasive or native species.
 ```
 
