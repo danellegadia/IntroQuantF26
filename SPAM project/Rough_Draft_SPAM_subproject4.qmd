@@ -49,7 +49,7 @@ cleaned_SP4 <- SubProject4 |>
 
 SP4_SpeciesList <- left_join(cleaned_SP4, SpeciesList, by = "Species Code")
 view(SP4_SpeciesList)
-
+#combining the original data and the species list sheet. 
 
 ```
 
@@ -213,11 +213,25 @@ summary(mdl_log)
 
 ```{r}
 #i. A graph of your choice with the best fit line formula, p-value and R-squared reported on the graph
+reg_summary <- SP4_SpeciesList |> 
+  group_by(`Spp Height`, `Spp Count`) |> 
+  summarise(mean_height = mean(`Spp Height`, na.rm = TRUE),
+            sd_height = sd(`Spp Height`, na.rm = TRUE),
+            n = n(),
+            se_height = sd_height/sqrt(n),
+            mean_count = mean(`Spp Count`),
+            .groups = "drop")
 
-ggplot(SP4_SpeciesList)+
-  aes(x = `Spp Height`, y = `Spp Count`)+
+reg_summary <- reg_summary|> 
+  mutate(
+    log_height = log(mean_height),
+    log_count = log(mean_count))
+#summary table for regression analysis with log tranformation.   
+
+ggplot(reg_summary) +
+  aes(x = log_height, y = log_count)+
   geom_point()+
   geom_smooth(method = "lm", se = FALSE)
-#plot of the species height and species count with a best fit line. 
+#plot of the species height and species count with a best fit line and log transformation. 
 
 ```
