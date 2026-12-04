@@ -144,7 +144,7 @@ TukeyHSD(model_aov)
 #iii. A graph of your choice
 aov_summary <- SP4_SpeciesList |> 
   group_by(`Spp Height`, Nativity, Treatment) |> 
-  summarize(mean_height = mean(`Spp Height`, na.rm = TRUE),
+  summarise(mean_height = mean(`Spp Height`, na.rm = TRUE),
             sd_height = sd(`Spp Height`, na.rm = TRUE),
             n = n(),
             se_height = sd_height/sqrt(n),
