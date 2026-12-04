@@ -8,13 +8,16 @@ editor: visual
 
 Soil Plant Assisted Migration (SPAM) data analysis using Subproject 4 data from previous year's (2025) data collection. Data from Subproject 4 was collected to understand the success of microbial dust spread among California native plants within Crystal Cove State Park.
 
-## Loading Packages
+## Installing and Loading Packages
 
 ```{r}
-library(tidyverse)
-library(readxl)
+install.packages("tidyverse")
+install.packages("readxl"")
 install.packages("ggpubr")
 install.packages("ggsignif")
+
+library(tidyverse)
+library(readxl)
 ```
 
 ## Importing Data
@@ -66,23 +69,13 @@ summary <- SP4_SpeciesList |>
             mean_count = mean(`Spp Count`),
             .groups = "drop")
 summary
-
-
-summary_stats <- SubProject4 |> #this is the old one, delete this one 
-  group_by(Plot, `Species Code`) |> 
-  summarize(mean_height = mean(`Spp Height`, na.rm = TRUE),
-            sd_height = sd(`Spp Height`, na.rm = TRUE),
-            n = n(),
-            se_height = sd_height/sqrt(n))
-summary_stats
-
-#note to self:not helpful, consider grouping by plot number, plot treatment, invasive or native species.
+#Inital summary table of data.   
 ```
 
 ## Exploratory Data Analysis
 
 ```{r}
-#time to make graphs and check out what data looks like
+#Time to make graphs and check out what data looks like.
 
 ggplot(SP4_SpeciesList |> 
          filter(!is.na(Nativity))) +
@@ -113,20 +106,22 @@ ggplot(SP4_SpeciesList |>
 #normality 
 #homogenity of variance
 
-model  <- lm(`Spp Height` ~ Treatment +`Species Code`, data = SP4_SpeciesList)
-plot(model)
+model_lm  <- lm(`Spp Height` ~ Treatment + Nativity, data = SP4_SpeciesList)
+plot(model_lm)
 
-ggpubr::ggqqplot(residuals(model))
-#creates a qq plot of residuals. residuals all plot within the gray area, data looks normal. 
+ggpubr::ggqqplot(residuals(model_lm))
+#creates a qq plot of residuals. data does not look normal. 
 
-plot(model, which = 1)
+plot(model_lm, which = 1)
 #variance is not symmetrical above and below the red line. 
 
-shapiro.test(residuals(model))
-#non significant pvalue. data is normal 
+shapiro.test(residuals(model_lm))
+# significant pvalue. data is not normal from the shapiro wilk test. 
+#Subproject 4 data does not look normal from the residuals vs fitted graph. The residuals vs fitted graph shows heterscadisity. The qq plot does not show normal data.
 
-SP4_SpeciesList |> rstatix::levene_test(model)
-#ok doesnt work? TO DOOOO
+
+
+
 ```
 
 ## ANOVA - Analysis
@@ -135,116 +130,94 @@ SP4_SpeciesList |> rstatix::levene_test(model)
 #ii. Results of tests with interactions should be reported in an ANOVA table; relevant test statistics may be repeated in text or on figures.
 
 
-model  <- lm(`Spp Height` ~ Treatment +`Species Code`, data = SP4_SpeciesList)
-anova(model)
-#species code is the new block. 
-#test of normality
-#Subproject 4 data does not look normal from the residuals vs fitted graph. The residuals vs fitted graph shows heterscadisity. The qq plot does not show normal data.
-#ex. model <- lm (response ~ treatment + block, data = df) 
-#ex. anova(model)
-
-
-
-model_aov<- aov(`Spp Height` ~ `Species Code` + Plot, SubProject4)#this is the old one, delete this one
-summary(model_aov) #this is the old one- delete this one 
-#statistical test
-#The summary table shows that species code has a significant effect on plant height(p value 5.86e-11). Plot has a significant effect of plant height (p value 0.0342) but not as strong as species code. This makes sense, each species has a differnt average growth height. 
-
+model_aov  <- aov(`Spp Height` ~ Treatment + Nativity, data = SP4_SpeciesList)
+anova(model_aov)
 
 TukeyHSD(model_aov)
-#note to self: this doesn't work. what? why? TO DOOOOO
 
-
+#nativity is the new block. the table shows that nativity has a statistically significant effect on height.
 ```
 
 ## ANOVA - Figures
 
 ```{r}
 #iii. A graph of your choice
-#TO DOOO FIGURESSS 
-
-ggplot(summary) +
-  aes(x = Treatment, y = `Species Code`) +
-  geom_col() +
-  geom_errorbar(
-    aes(
-      ymin = mean_height - se_height, 
-      ymax = mean_height + se_height), 
-    width = 0.2)
-
-
-summary <- SP4_SpeciesList |> 
-  group_by(`Species Code`, Treatment) |> 
+aov_summary <- SP4_SpeciesList |> 
+  group_by(`Spp Height`, Nativity, Treatment) |> 
   summarize(mean_height = mean(`Spp Height`, na.rm = TRUE),
             sd_height = sd(`Spp Height`, na.rm = TRUE),
             n = n(),
             se_height = sd_height/sqrt(n),
             mean_count = mean(`Spp Count`),
             .groups = "drop")
-summary
+
+aov_summary
+#summary table for anova analysis  
+
+SP4_SpeciesList |> 
+  ggplot() +
+  aes(x = Treatment, y = , `Spp Height`, fill = `Species Code`) +
+  stat_summary(fun = mean, geom = "col", position = "dodge")+
+  stat_summary(fun.data = mean_se, geom = "errorbar", 
+               position = position_dodge(0.9), width = 0.1)
+#figure to help me understand the relationship between species code, treatment, and species height. 
+
+SP4_SpeciesList |> 
+  ggplot() +
+  aes(x = Treatment, y = , `Spp Height`, fill = Nativity) +
+  stat_summary(fun = mean, geom = "col", position = "dodge")+
+  stat_summary(fun.data = mean_se, geom = "errorbar", 
+               position = position_dodge(0.9), width = 0.1)
+#this figure is similar to the first boxplot in the exploratory data analysis. i plotted this to see if the data would be visually different after an anova. 
 
 
-
-ggplot(summary_stats) + 
-  aes(x = Plot, y = mean_height, fill = `Species Code`) + 
-  geom_col() + 
-  geom_errorbar(
-    aes(
-      ymin = mean_height - se_height, ymax = mean_height + se_height), width = 0.2)
-#figures
-#Graph makes sense because an ARTCAL would definitely be larger than a phacelia species.
-#note to self: consider grouping or removing soem of the species code or the plot. 
 ```
 
 ## Regression - Test of Assumptions
 
 ```{r}
+#i. Tests of assumptions should be fully described in your analysis script but only reported as necessary in your paper
+#outliers
+#normality 
+#homogenity of variance
 
+
+hist(SP4_SpeciesList$`Spp Height`)
+#data is not normally distributed 
+
+mdl_lm <- lm(`Spp Height` ~ `Spp Count`, data = SP4_SpeciesList) 
+plot(mdl_lm)
+#resdiduals vs fitted graph shows heteroscedasticity. there is unequal variance of residuals. From the Residuals vs Fitted graph, it does not show homoscedasticity. The spread is not the same across the horizontal line on the graph. The qq plot also shows the data is not normal.  
+
+mdl_log <- lm(log(`Spp Height`) ~ log (`Spp Count`), data = SP4_SpeciesList)
+#log transformation 
+
+plot(mdl_log)
+#data is now normally distributed after log transformation.yay
 ```
 
 ## Regression - Analysis
 
 ```{r}
-#One regression analysis (chlorophyll vs. height, or other)
-#i. A graph of your choice with the best fit line formula, p-value and R-squared reported on the graph
+#One regression analysis
+
+mdl_log <- lm(log(`Spp Height`) ~ log (`Spp Count`), data = SP4_SpeciesList)
+plot(mdl_log)
+summary(mdl_log)
+#species count has a significant relationship with species height. 
 
 
-
-model_lm <- lm(`Spp Height` ~ `Species Code` + Plot, SubProject4) 
-plot(model_lm)
-summary(model_lm)
-#Q - from amy : are the species that are the most abundanty also the tallest??, consider count and height 
-
-#normality test
-#From the Residuals vs Fitted graph, it does not show homoscedasticity. The spread is not the same across the horizontal line on the graph. The qq plot also shows the data is not normal. 
-
-
-ggplot(SubProject4)+
-  aes((`Species Code`), log(`Spp Height`))+
-  geom_col()
-#lets tranform
-#note to self: gosh this isn't helpful. how and why are some of the values below 0?
-```
-
-```{r}
-model_lm <- lm(`Spp Height` ~ `Species Code` + Plot, SubProject4) 
-summary(model_lm)
-#statistical test
-#BRANIG, NUTTEX, and no dust have a significant p value < 0.05. Inland dust has a greater strength signifcance, with a p value of 0.0017. Because the model p value is 8.923e-10, I can reject the null hypothesis. This means that the model is statistically significant. 
 ```
 
 ## Regression - Figures
 
 ```{r}
-lm <- ggplot(SubProject4) + 
-  aes(Plot , `Spp Height`) +
-  geom_point()
+#i. A graph of your choice with the best fit line formula, p-value and R-squared reported on the graph
 
-lm +
+ggplot(SP4_SpeciesList)+
+  aes(x = `Spp Height`, y = `Spp Count`)+
+  geom_point()+
   geom_smooth(method = "lm", se = FALSE)
-#figure
-#Some plots had more growth than other plots, that could be due to the species in the plot. If plots contained woody species, the species height is generally higher compared to a herbaceous species. 
-
-#check if residuals are normal 
+#plot of the species height and species count with a best fit line. 
 
 ```
