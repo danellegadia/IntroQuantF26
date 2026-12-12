@@ -16,7 +16,7 @@ Soil Plant Assisted Migration (SPAM) data analysis using Subproject 4 data from 
 
 ```{r}
 install.packages("tidyverse")
-install.packages("readxl)
+install.packages("readxl")
 install.packages("ggpubr")
 install.packages("ggsignif")
 
