@@ -1,3 +1,7 @@
+```{r}
+
+```
+
 ---
 title: "SPAM Project"
 format: typst
@@ -6,13 +10,13 @@ editor: visual
 
 ## SPAM Data Analysis
 
-Soil Plant Assisted Migration (SPAM) data analysis using Subproject 4 data from previous year's (2025) data collection. Data from Subproject 4 was collected to understand the success of microbial dust spread among California native plants within Crystal Cove State Park.
+Soil Plant Assisted Migration (SPAM) data analysis using Subproject 4 data from previous year's (2025) data collection. Data from Subproject 4 was collected to understand the success of microbial dust spread among California native plants within Crystal Cove State Park. The team recorded height, treatment type, plot, and species code.
 
 ## Installing and Loading Packages
 
 ```{r}
 install.packages("tidyverse")
-install.packages("readxl"")
+install.packages("readxl)
 install.packages("ggpubr")
 install.packages("ggsignif")
 
