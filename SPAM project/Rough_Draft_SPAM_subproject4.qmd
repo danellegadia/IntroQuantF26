@@ -1,5 +1,7 @@
 ---
 title: "SPAM Project"
+author: Danelle Gadia
+date: 12-14-26
 format: typst
 editor: visual
 ---
@@ -12,10 +14,12 @@ Soil Plant Assisted Migration (SPAM) data analysis using Subproject 4 data from 
 
 ```{r}
 #install.packages(c("tidyverse" "readxl" "dplyr"))
-
+install.packages("devtools")
+devtools::install_github("katiejolly/nationalparkcolors")
 
 library(tidyverse)
 library(readxl)
+library(nationalparkcolors)
 ```
 
 ## Importing Data
@@ -51,7 +55,7 @@ view(SP4_SpeciesList)
 
 ```
 
-## Summary Table #delete
+## Summary Table
 
 ```{r}
 #include measures of center and variability, sample sizes, and statistical test results 
@@ -59,13 +63,15 @@ view(SP4_SpeciesList)
 #This is an initial summary table to understand the data. 
 
 summary <- SP4_SpeciesList |> 
-  group_by(`Species Code`, Treatment) |> 
-  summarize(mean_height = mean(`Spp Height`, na.rm = TRUE),
+  filter(!is.na(Nativity)) |> 
+  group_by (Treatment, Nativity) |> 
+  summarise(mean_height = mean(`Spp Height`, na.rm = TRUE),
             sd_height = sd(`Spp Height`, na.rm = TRUE),
             n = n(),
             se_height = sd_height/sqrt(n),
             mean_count = mean(`Spp Count`),
             .groups = "drop")
+
 summary
 #Inital summary table of data.   
 ```
@@ -106,7 +112,7 @@ ggplot(SP4_SpeciesList |>
 
 raw_model_lm  <- lm(`Spp Height` ~ Treatment * Nativity, data = SP4_SpeciesList)
 plot(raw_model_lm)
-#looks not normal.height was scewed to the right so assumptions were met. 
+#The residuals do not look not normal. Transformation is needed for assumptions to be met. 
 
 log_model_lm  <- lm(log(`Spp Height`) ~ Treatment * Nativity, data = SP4_SpeciesList)
 plot(log_model_lm)
@@ -136,11 +142,12 @@ shapiro.test(residuals(log_model_lm))
 model_aov  <- aov(log(`Spp Height`) ~ Treatment * Nativity, data = SP4_SpeciesList)
 anova(model_aov)
 
-nobs(model_aov) #n= 292 number of observations 
+nobs(model_aov) 
+#n= 292 number of observations 
 
 TukeyHSD(model_aov)
 
-#nativity is the new block. the table shows that nativity has a statistically significant effect on height.
+#nativity is the block. the table shows that nativity has a statistically significant effect on height.
 #explain why i used post hoc test 
 ```
 
@@ -148,20 +155,6 @@ TukeyHSD(model_aov)
 
 ```{r}
 #iii. A graph of your choice
-aov_summary <- SP4_SpeciesList |> 
-  filter(!is.na(Nativity)) |> 
-  group_by (Treatment, Nativity) |> 
-  summarise(mean_height = mean(`Spp Height`, na.rm = TRUE),
-            sd_height = sd(`Spp Height`, na.rm = TRUE),
-            n = n(),
-            se_height = sd_height/sqrt(n),
-            mean_count = mean(`Spp Count`),
-            .groups = "drop")
-
-aov_summary
-#summary table for anova analysis  
-
-
 a <- SP4_SpeciesList |>
   filter(!is.na(Nativity)) |> 
   ggplot() +
