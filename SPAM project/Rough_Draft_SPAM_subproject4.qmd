@@ -11,10 +11,8 @@ Soil Plant Assisted Migration (SPAM) data analysis using Subproject 4 data from 
 ## Installing and Loading Packages
 
 ```{r}
-install.packages("tidyverse")
-install.packages("readxl")
-install.packages("ggpubr")
-install.packages("ggsignif")
+#install.packages(c("tidyverse" "readxl" "dplyr"))
+
 
 library(tidyverse)
 library(readxl)
@@ -53,7 +51,7 @@ view(SP4_SpeciesList)
 
 ```
 
-## Summary Table
+## Summary Table #delete
 
 ```{r}
 #include measures of center and variability, sample sizes, and statistical test results 
@@ -106,16 +104,21 @@ ggplot(SP4_SpeciesList |>
 #normality 
 #homogenity of variance
 
-model_lm  <- lm(`Spp Height` ~ Treatment + Nativity, data = SP4_SpeciesList)
-plot(model_lm)
+raw_model_lm  <- lm(`Spp Height` ~ Treatment * Nativity, data = SP4_SpeciesList)
+plot(raw_model_lm)
+#looks not normal.height was scewed to the right so assumptions were met. 
 
-ggpubr::ggqqplot(residuals(model_lm))
-#creates a qq plot of residuals. data does not look normal. 
+log_model_lm  <- lm(log(`Spp Height`) ~ Treatment * Nativity, data = SP4_SpeciesList)
+plot(log_model_lm)
+#model after transformation
 
-plot(model_lm, which = 1)
-#variance is not symmetrical above and below the red line. 
+ggpubr::ggqqplot(residuals(log_model_lm))
+#creates a qq plot of residuals. data looks normal. 
 
-shapiro.test(residuals(model_lm))
+plot(log_model_lm, which = 1)
+#variance is symmetrical above and below the red line. 
+
+shapiro.test(residuals(log_model_lm))
 # significant pvalue. data is not normal from the shapiro wilk test. 
 #Subproject 4 data does not look normal from the residuals vs fitted graph. The residuals vs fitted graph shows heterscadisity. The qq plot does not show normal data.
 
@@ -130,12 +133,15 @@ shapiro.test(residuals(model_lm))
 #ii. Results of tests with interactions should be reported in an ANOVA table; relevant test statistics may be repeated in text or on figures.
 
 
-model_aov  <- aov(`Spp Height` ~ Treatment + Nativity, data = SP4_SpeciesList)
+model_aov  <- aov(log(`Spp Height`) ~ Treatment * Nativity, data = SP4_SpeciesList)
 anova(model_aov)
+
+nobs(model_aov) #n= 292 number of observations 
 
 TukeyHSD(model_aov)
 
 #nativity is the new block. the table shows that nativity has a statistically significant effect on height.
+#explain why i used post hoc test 
 ```
 
 ## ANOVA - Figures
@@ -143,7 +149,8 @@ TukeyHSD(model_aov)
 ```{r}
 #iii. A graph of your choice
 aov_summary <- SP4_SpeciesList |> 
-  group_by(`Spp Height`, Nativity, Treatment) |> 
+  filter(!is.na(Nativity)) |> 
+  group_by (Treatment, Nativity) |> 
   summarise(mean_height = mean(`Spp Height`, na.rm = TRUE),
             sd_height = sd(`Spp Height`, na.rm = TRUE),
             n = n(),
@@ -154,22 +161,30 @@ aov_summary <- SP4_SpeciesList |>
 aov_summary
 #summary table for anova analysis  
 
-SP4_SpeciesList |> 
+
+a <- SP4_SpeciesList |>
+  filter(!is.na(Nativity)) |> 
   ggplot() +
-  aes(x = Treatment, y = , `Spp Height`, fill = `Species Code`) +
+  aes(x = Treatment, y = `Spp Height`, fill = Nativity) +
   stat_summary(fun = mean, geom = "col", position = "dodge")+
   stat_summary(fun.data = mean_se, geom = "errorbar", 
-               position = position_dodge(0.9), width = 0.1)
-#figure to help me understand the relationship between species code, treatment, and species height. 
+               position = position_dodge(0.9), width = 0.1)+
+  labs(y = "Height (cm)",
+       title = "Frequency Range of Treatment on Height Grouped by Nativity")
 
-SP4_SpeciesList |> 
-  ggplot() +
-  aes(x = Treatment, y = , `Spp Height`, fill = Nativity) +
-  stat_summary(fun = mean, geom = "col", position = "dodge")+
-  stat_summary(fun.data = mean_se, geom = "errorbar", 
-               position = position_dodge(0.9), width = 0.1)
-#this figure is similar to the first boxplot in the exploratory data analysis. i plotted this to see if the data would be visually different after an anova. 
+ggsave("plot.png",plot = a)
 
+#histogram figrue 1
+
+b <- SP4_SpeciesList |>
+  filter(!is.na(Nativity)) |> 
+  ggplot(aes(x = Treatment, y = `Spp Height`, fill = Nativity))+
+  geom_boxplot()+
+  labs(y = "Height (cm)",
+       title = "Median, Quartiles, and Range of Treatment on Height Grouped by Nativity")
+
+ggsave("aov_plot.png",plot = b)
+#boxplot figure 2
 
 ```
 
@@ -205,7 +220,9 @@ mdl_log <- lm(log(`Spp Height`) ~ log (`Spp Count`), data = SP4_SpeciesList)
 plot(mdl_log)
 summary(mdl_log)
 #species count has a significant relationship with species height. 
+#
 
+nobs(mdl_log)
 
 ```
 
@@ -213,32 +230,36 @@ summary(mdl_log)
 
 ```{r}
 #i. A graph of your choice with the best fit line formula, p-value and R-squared reported on the graph
-reg_summary <- SP4_SpeciesList |> 
-  group_by(`Spp Height`, `Spp Count`) |> 
-  summarise(mean_height = mean(`Spp Height`, na.rm = TRUE),
-            sd_height = sd(`Spp Height`, na.rm = TRUE),
-            n = n(),
-            se_height = sd_height/sqrt(n),
-            mean_count = mean(`Spp Count`),
-            .groups = "drop")
 
-reg_summary <- reg_summary|> 
+
+
+
+SP4_SpeciesList <- SP4_SpeciesList|> 
   mutate(
-    log_height = log(mean_height),
-    log_count = log(mean_count))
+    log_height = log(`Spp Height`),
+    log_count = log(`Spp Count`))
 #summary table for regression analysis with log tranformation.   
 
-ggplot(reg_summary) +
-  aes(x = log_height, y = log_count)+
+p <- ggplot(SP4_SpeciesList) +
+  aes(x = log_count, y = log_height)+
   geom_point()+
   geom_smooth(method = "lm", se = FALSE)+
-  labs(x = "Height ",
-       y = "Count")+
+  labs(x = "Species Richness ",
+       y = "Height (cm)",
+       title = "Species Richness vs. Height")+
   annotate("text", 
            x = -Inf, 
            y = Inf, hjust = -0.1, vjust = 1.5,
-           label = "r2 = 0.055, p < 0.001")
-#plot of the species height and species count with a best fit line and log transformation. 
-##danelle find the measurement height..?
+           label = "r2 = 0.055, p < 0.001, y = 0.19x + 1.49")
 
+ggsave("reg_plot.png",plot = p)
+
+#plot of the species height and species count with a best fit line and log transformation. 
+##danelle find the measurement height..? cm 
+#strong positvite relationship between spc richness and spc height cm 
+#log scale graph 
+#add a title in labs 
+
+
+#change color palleete for points 
 ```
