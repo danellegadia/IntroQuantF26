@@ -13,13 +13,16 @@ Soil Plant Assisted Migration (SPAM) data analysis using Subproject 4 data from 
 ## Installing and Loading Packages
 
 ```{r}
-#install.packages(c("tidyverse" "readxl" "dplyr"))
-install.packages("devtools")
-devtools::install_github("katiejolly/nationalparkcolors")
+install.packages("tidyverse") 
+install.packages("readxl")
+install.packages("dplyr")
+install.packages("NatParksPalettes")
+
 
 library(tidyverse)
 library(readxl)
-library(nationalparkcolors)
+library(NatParksPalettes)
+
 ```
 
 ## Importing Data
@@ -51,16 +54,14 @@ cleaned_SP4 <- SubProject4 |>
 
 SP4_SpeciesList <- left_join(cleaned_SP4, SpeciesList, by = "Species Code")
 view(SP4_SpeciesList)
-#combining the original data and the species list sheet. 
+#Combining the original data and the species list sheet. 
 
 ```
 
 ## Summary Table
 
 ```{r}
-#include measures of center and variability, sample sizes, and statistical test results 
 #A summary table relevant to your research questions that should include measures of center and variability, sample sizes, and statistical test results (if appropriate).
-#This is an initial summary table to understand the data. 
 
 summary <- SP4_SpeciesList |> 
   filter(!is.na(Nativity)) |> 
@@ -73,7 +74,7 @@ summary <- SP4_SpeciesList |>
             .groups = "drop")
 
 summary
-#Inital summary table of data.   
+#Summary table of raw data that shows the mean height, standard error height, standard deviation height, count, and mean count for each treatment and their associated nativity. 
 ```
 
 ## Exploratory Data Analysis
@@ -86,14 +87,15 @@ ggplot(SP4_SpeciesList |>
   aes(x = Treatment, y = `Spp Height`, fill = Nativity) +
   geom_boxplot()+
   labs(x = "Treatment", y = "Species Height")
-#I made this boxplot to understand the relationship between treatments, height, and nativity. The NonnNative plants generally grow higher than the Native plants across all treatments. The NonNative plants in Coastal and Inland treatments have a higher mean than the Native plants.  
+
+#I made this boxplot on the raw data to understand the relationship between treatments, height, and nativity. The NonnNative plants have a higher median than the Native plants within coastal and inland treatments. The control treatment has similar medians for native and non-native plants. 
 
 ggplot(SP4_SpeciesList |> 
          filter(!is.na(Nativity))) +
   aes(x = Treatment, y = `Spp Height`) +
   geom_col()+
   facet_grid(~`Nativity`)
-#I made this histogram to visualize the growth of the various treatments. Across both native and non-native species the inland generally grew taller plants. The histogram also shows that the native species were taller than the non-native plants that were sampled. 
+#I made this histogram to visualize the growth of the three treatments. Across both native and non-native species the inland generally grew taller plants. The histogram also shows that the native species were taller than the non-native plants that were sampled. 
 
 ggplot(SP4_SpeciesList |> 
        filter(!is.na(Nativity))) +
@@ -116,17 +118,13 @@ plot(raw_model_lm)
 
 log_model_lm  <- lm(log(`Spp Height`) ~ Treatment * Nativity, data = SP4_SpeciesList)
 plot(log_model_lm)
-#model after transformation
+#New ANOVA model with logarithmic transformation to reach a normal distrbution and homogenity of variance. Residuals vs fitted shows homoscedasticity. The plot shows variance is symmetrical above and below the red line.
 
 ggpubr::ggqqplot(residuals(log_model_lm))
-#creates a qq plot of residuals. data looks normal. 
-
-plot(log_model_lm, which = 1)
-#variance is symmetrical above and below the red line. 
+#Creates a QQ plot of residuals of the logarithmic transformed ANOVA model. Model residuals look normal but there are three outliers at the lower tail. 
 
 shapiro.test(residuals(log_model_lm))
-# significant pvalue. data is not normal from the shapiro wilk test. 
-#Subproject 4 data does not look normal from the residuals vs fitted graph. The residuals vs fitted graph shows heterscadisity. The qq plot does not show normal data.
+#Although the QQ plot shows the residuals are mostly normal, the Shapiro Wilk test shows that the data is not perfectly normally distributed (p < 0.05). This shows that the model ultimately fails the test of normality. 
 
 
 
@@ -139,13 +137,32 @@ shapiro.test(residuals(log_model_lm))
 #ii. Results of tests with interactions should be reported in an ANOVA table; relevant test statistics may be repeated in text or on figures.
 
 
-model_aov  <- aov(log(`Spp Height`) ~ Treatment * Nativity, data = SP4_SpeciesList)
-anova(model_aov)
+mdl_aov  <- aov(log(`Spp Height`) ~ Treatment + Nativity + `Species Code`, 
+                data = SP4_SpeciesList)
+anova(mdl_aov)
+#amys code
 
-nobs(model_aov) 
+
+
+
+
+##---
+
+
+model_aov  <- aov((`Spp Height`) ~ Treatment * Nativity, 
+                  data = SP4_SpeciesList)
+anova(model_aov)
+#ANOVA model must be transformed because model assumptions failed.
+
+
+
+log_model_aov  <- aov(log(`Spp Height`) ~ Treatment * Nativity, 
+                      data = SP4_SpeciesList)
+anova(log_model_aov)
+
+nobs(log_model_aov) 
 #n= 292 number of observations 
 
-TukeyHSD(model_aov)
 
 #nativity is the block. the table shows that nativity has a statistically significant effect on height.
 #explain why i used post hoc test 
@@ -155,29 +172,36 @@ TukeyHSD(model_aov)
 
 ```{r}
 #iii. A graph of your choice
+b <- SP4_SpeciesList |>
+  filter(!is.na(Nativity)) |> 
+  ggplot(aes(x = Treatment, y = log(`Spp Height`), fill = Nativity))+
+  geom_boxplot()+
+  labs(y = "Height (cm) (log scale)",
+       title = "Median, Quartiles, and Range of Treatment on Height Grouped by Nativity")+
+  scale_fill_natparks_d("Everglades")
+
+ggsave("aov_plot.png",plot = b)
+
+
+#boxplot figure 1
+#i like it. picassooo 
+
 a <- SP4_SpeciesList |>
   filter(!is.na(Nativity)) |> 
   ggplot() +
-  aes(x = Treatment, y = `Spp Height`, fill = Nativity) +
+  aes(x = Treatment, y = log(`Spp Height`), fill = Nativity) +
   stat_summary(fun = mean, geom = "col", position = "dodge")+
   stat_summary(fun.data = mean_se, geom = "errorbar", 
                position = position_dodge(0.9), width = 0.1)+
-  labs(y = "Height (cm)",
-       title = "Frequency Range of Treatment on Height Grouped by Nativity")
+  labs(y = "Height (cm) (log scale)",
+       title = "Frequency Range of Treatment on Height Grouped by Nativity")+
+  scale_fill_natparks_d("Everglades")
 
 ggsave("plot.png",plot = a)
 
-#histogram figrue 1
+#histogram figrue 2
 
-b <- SP4_SpeciesList |>
-  filter(!is.na(Nativity)) |> 
-  ggplot(aes(x = Treatment, y = `Spp Height`, fill = Nativity))+
-  geom_boxplot()+
-  labs(y = "Height (cm)",
-       title = "Median, Quartiles, and Range of Treatment on Height Grouped by Nativity")
 
-ggsave("aov_plot.png",plot = b)
-#boxplot figure 2
 
 ```
 
@@ -193,11 +217,11 @@ ggsave("aov_plot.png",plot = b)
 hist(SP4_SpeciesList$`Spp Height`)
 #data is not normally distributed 
 
-mdl_lm <- lm(`Spp Height` ~ `Spp Count`, data = SP4_SpeciesList) 
+mdl_lm <- lm(`Spp Height` ~ `Spp Count` * Nativity, data = SP4_SpeciesList) 
 plot(mdl_lm)
 #resdiduals vs fitted graph shows heteroscedasticity. there is unequal variance of residuals. From the Residuals vs Fitted graph, it does not show homoscedasticity. The spread is not the same across the horizontal line on the graph. The qq plot also shows the data is not normal.  
 
-mdl_log <- lm(log(`Spp Height`) ~ log (`Spp Count`), data = SP4_SpeciesList)
+mdl_log <- lm(log(`Spp Height`) ~ log (`Spp Count`) * Nativity, data = SP4_SpeciesList)
 #log transformation 
 
 plot(mdl_log)
@@ -209,7 +233,7 @@ plot(mdl_log)
 ```{r}
 #One regression analysis
 
-mdl_log <- lm(log(`Spp Height`) ~ log (`Spp Count`), data = SP4_SpeciesList)
+mdl_log <- lm(log(`Spp Height`) ~ log (`Spp Count`) * Nativity, data = SP4_SpeciesList)
 plot(mdl_log)
 summary(mdl_log)
 #species count has a significant relationship with species height. 
@@ -224,34 +248,41 @@ nobs(mdl_log)
 ```{r}
 #i. A graph of your choice with the best fit line formula, p-value and R-squared reported on the graph
 
-
-
-
 SP4_SpeciesList <- SP4_SpeciesList|> 
   mutate(
     log_height = log(`Spp Height`),
     log_count = log(`Spp Count`))
 #summary table for regression analysis with log tranformation.   
 
-p <- ggplot(SP4_SpeciesList) +
-  aes(x = log_count, y = log_height)+
+
+
+  
+p <- SP4_SpeciesList |> 
+  filter(!is.na(Nativity)) |> 
+  ggplot()+
+  aes(x = log_count, y = log_height, color = Nativity)+
   geom_point()+
   geom_smooth(method = "lm", se = FALSE)+
-  labs(x = "Species Richness ",
-       y = "Height (cm)",
-       title = "Species Richness vs. Height")+
+  labs(x = "Species Richness (log scale)",
+       y = "Height (cm) (log scale)",
+       title = "Species Abundance vs. Height")+
   annotate("text", 
            x = -Inf, 
            y = Inf, hjust = -0.1, vjust = 1.5,
-           label = "r2 = 0.055, p < 0.001, y = 0.19x + 1.49")
+           label = "r2 = 0.074, p < 0.001, y = 0.25x + 1.40")+
+  scale_color_natparks_d("Everglades")
 
 ggsave("reg_plot.png",plot = p)
+
+
+display_all()
 
 #plot of the species height and species count with a best fit line and log transformation. 
 ##danelle find the measurement height..? cm 
 #strong positvite relationship between spc richness and spc height cm 
 #log scale graph 
 #add a title in labs 
+#okay i like it picasso 
 
 
 #change color palleete for points 
