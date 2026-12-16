@@ -13,10 +13,10 @@ Soil Plant Assisted Migration (SPAM) data analysis using Subproject 4 data from 
 ## Installing and Loading Packages
 
 ```{r}
-install.packages("tidyverse") 
-install.packages("readxl")
-install.packages("dplyr")
-install.packages("NatParksPalettes")
+#install.packages("tidyverse") 
+#install.packages("readxl")
+#install.packages("dplyr")
+#install.packages("NatParksPalettes")
 
 
 library(tidyverse)
@@ -48,7 +48,7 @@ cleaned_SP4 <- SubProject4 |>
   separate(Plot, into = c("Plot", "Treatment", by = " ")) |> 
   mutate(Treatment = 
            case_when(Treatment == "Costal" ~ "Coastal",
-            Treatment == "No" ~ "Control", TRUE ~ Treatment)) 
+            Treatment == "No" ~ "Control", TRUE ~ Treatment))
 
 
 
@@ -56,6 +56,15 @@ SP4_SpeciesList <- left_join(cleaned_SP4, SpeciesList, by = "Species Code")
 view(SP4_SpeciesList)
 #Combining the original data and the species list sheet. 
 
+SP4_SpeciesList_cleaned <- SP4_SpeciesList  |>
+  ungroup() |> 
+  select(Plot, Treatment, `Species Code`, `Spp Count`, `Spp Height`, Nativity) |>
+  rename(SpeciesCode = `Species Code`,
+         SpeciesCount = `Spp Count`,
+         SpeciesHeight = `Spp Height`) |> 
+  filter(!is.na(Nativity))
+view(SP4_SpeciesList_cleaned)
+#After combining data files, renamed the columns to remove spaces, and filtered out any NA that was associated with Nativity. 
 ```
 
 ## Summary Table
@@ -63,14 +72,13 @@ view(SP4_SpeciesList)
 ```{r}
 #A summary table relevant to your research questions that should include measures of center and variability, sample sizes, and statistical test results (if appropriate).
 
-summary <- SP4_SpeciesList |> 
-  filter(!is.na(Nativity)) |> 
+summary <- SP4_SpeciesList_cleaned |> 
   group_by (Treatment, Nativity) |> 
-  summarise(mean_height = mean(`Spp Height`, na.rm = TRUE),
-            sd_height = sd(`Spp Height`, na.rm = TRUE),
+  summarise(mean_height = mean(SpeciesHeight, na.rm = TRUE),
+            sd_height = sd(SpeciesHeight, na.rm = TRUE),
             n = n(),
             se_height = sd_height/sqrt(n),
-            mean_count = mean(`Spp Count`),
+            mean_count = mean(SpeciesCount),
             .groups = "drop")
 
 summary
@@ -82,24 +90,21 @@ summary
 ```{r}
 #Time to make graphs and check out what data looks like.
 
-ggplot(SP4_SpeciesList |> 
-         filter(!is.na(Nativity))) +
-  aes(x = Treatment, y = `Spp Height`, fill = Nativity) +
+ggplot(SP4_SpeciesList_cleaned) +
+  aes(x = Treatment, y = SpeciesHeight, fill = Nativity) +
   geom_boxplot()+
   labs(x = "Treatment", y = "Species Height")
 
 #I made this boxplot on the raw data to understand the relationship between treatments, height, and nativity. The NonnNative plants have a higher median than the Native plants within coastal and inland treatments. The control treatment has similar medians for native and non-native plants. 
 
-ggplot(SP4_SpeciesList |> 
-         filter(!is.na(Nativity))) +
-  aes(x = Treatment, y = `Spp Height`) +
+ggplot(SP4_SpeciesList_cleaned)+
+  aes(x = Treatment, y = SpeciesHeight) +
   geom_col()+
-  facet_grid(~`Nativity`)
+  facet_grid(~Nativity)
 #I made this histogram to visualize the growth of the three treatments. Across both native and non-native species the inland generally grew taller plants. The histogram also shows that the native species were taller than the non-native plants that were sampled. 
 
-ggplot(SP4_SpeciesList |> 
-       filter(!is.na(Nativity))) +
-  aes(x = Treatment, y = `Spp Height`, colour = `Nativity`) +
+ggplot(SP4_SpeciesList_cleaned)+ 
+  aes(x = Treatment, y = SpeciesHeight, colour = Nativity) +
   geom_jitter()
 #I made this jitter plot to visualize data to show the indiviual points to better understand the outliers. From this graph, the data shows that the inland treatment grows taller because of an outlier. This type of graph provides more understanding that the histogram did not provide. 
 ```
@@ -112,6 +117,32 @@ ggplot(SP4_SpeciesList |>
 #normality 
 #homogenity of variance
 
+log_mdl_aov  <- aov(log(SpeciesHeight) ~ Treatment + Nativity + SpeciesCode, 
+                data = SP4_SpeciesList_cleaned)
+plot(log_mdl_aov)
+#ANOVA model with logarithmic transformation on species height to reach a normal distrbution and homogenity of variance. Residuals vs fitted shows homoscedasticity. The plot shows variance is nearly symmetrical above and below the red line.
+ggpubr::ggqqplot(residuals(log_mdl_aov))
+#Creates a QQ plot of residuals of the logarithmic transformed ANOVA model. Model residuals look normal but there are outliers at the lower tail. 
+shapiro.test(residuals(log_mdl_aov))
+#p-value = 2.529e-05
+##Although the QQ plot shows the residuals are mostly normal, the Shapiro Wilk test shows that the data is not perfectly normally distributed (p < 0.05). This shows that the model ultimately fails the test of normality. 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+##amys code
+
+#################################
 raw_model_lm  <- lm(`Spp Height` ~ Treatment * Nativity, data = SP4_SpeciesList)
 plot(raw_model_lm)
 #The residuals do not look not normal. Transformation is needed for assumptions to be met. 
@@ -137,17 +168,20 @@ shapiro.test(residuals(log_model_lm))
 #ii. Results of tests with interactions should be reported in an ANOVA table; relevant test statistics may be repeated in text or on figures.
 
 
-mdl_aov  <- aov(log(`Spp Height`) ~ Treatment + Nativity + `Species Code`, 
-                data = SP4_SpeciesList)
+mdl_aov  <- aov(log(SpeciesHeight) ~ Treatment + Nativity + SpeciesCode, 
+                data = SP4_SpeciesList_cleaned)
 anova(mdl_aov)
+#Model that represents species code as the blocking factor. Results show treatment and species code are most signficant (p < 0.05) factors that affect height. 
+TukeyHSD(mdl_aov)
+#Tukey HSD test was conducted because p values were signficant. The results of teh Tukey HSD show that none of the pairwise comparisions are signficant (p > 0.05). 
 #amys code
+#
 
 
 
 
 
-##---
-
+##################################
 
 model_aov  <- aov((`Spp Height`) ~ Treatment * Nativity, 
                   data = SP4_SpeciesList)
@@ -172,9 +206,8 @@ nobs(log_model_aov)
 
 ```{r}
 #iii. A graph of your choice
-b <- SP4_SpeciesList |>
-  filter(!is.na(Nativity)) |> 
-  ggplot(aes(x = Treatment, y = log(`Spp Height`), fill = Nativity))+
+b <- SP4_SpeciesList_cleaned |>
+  ggplot(aes(x = Treatment, y = log(SpeciesHeight), fill = Nativity))+
   geom_boxplot()+
   labs(y = "Height (cm) (log scale)",
        title = "Median, Quartiles, and Range of Treatment on Height Grouped by Nativity")+
@@ -186,10 +219,9 @@ ggsave("aov_plot.png",plot = b)
 #boxplot figure 1
 #i like it. picassooo 
 
-a <- SP4_SpeciesList |>
-  filter(!is.na(Nativity)) |> 
+a <- SP4_SpeciesList_cleaned |>
   ggplot() +
-  aes(x = Treatment, y = log(`Spp Height`), fill = Nativity) +
+  aes(x = Treatment, y = log(SpeciesHeight), fill = Nativity) +
   stat_summary(fun = mean, geom = "col", position = "dodge")+
   stat_summary(fun.data = mean_se, geom = "errorbar", 
                position = position_dodge(0.9), width = 0.1)+
@@ -202,6 +234,19 @@ ggsave("plot.png",plot = a)
 #histogram figrue 2
 
 
+
+z <- SP4_SpeciesList_cleaned |>
+  ggplot() +
+  aes(x = Treatment, y = log(SpeciesHeight), hue = Nativity, col = SpeciesCode) +
+  stat_summary(fun = mean, geom = "col", position = "dodge")+
+  stat_summary(fun.data = mean_se, geom = "errorbar", 
+               position = position_dodge(0.9), width = 0.1)+
+  labs(y = "Height (cm) (log scale)",
+       title = "Frequency Range of Treatment on Height Grouped by Nativity")+
+  scale_fill_natparks_d("Everglades")
+
+ggsave("plot.png",plot = a)
+##im trying to make a plot lol
 
 ```
 
@@ -263,13 +308,13 @@ p <- SP4_SpeciesList |>
   aes(x = log_count, y = log_height, color = Nativity)+
   geom_point()+
   geom_smooth(method = "lm", se = FALSE)+
-  labs(x = "Species Richness (log scale)",
+  labs(x = "Species Abundance (log scale)",
        y = "Height (cm) (log scale)",
        title = "Species Abundance vs. Height")+
   annotate("text", 
            x = -Inf, 
-           y = Inf, hjust = -0.1, vjust = 1.5,
-           label = "r2 = 0.074, p < 0.001, y = 0.25x + 1.40")+
+           y = Inf, hjust = -0.01, vjust = 1.5,
+           label = "r2 = 0.074, p < 0.001, Native : y = 0.25x + 1.40, Non-Native:  y = 0.10x + 1.71")+
   scale_color_natparks_d("Everglades")
 
 ggsave("reg_plot.png",plot = p)
