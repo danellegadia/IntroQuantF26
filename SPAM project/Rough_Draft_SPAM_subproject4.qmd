@@ -13,10 +13,10 @@ Soil Plant Assisted Migration (SPAM) data analysis using Subproject 4 data from 
 ## Installing and Loading Packages
 
 ```{r}
-#install.packages("tidyverse") 
-#install.packages("readxl")
-#install.packages("dplyr")
-#install.packages("NatParksPalettes")
+install.packages("tidyverse") 
+install.packages("readxl")
+install.packages("dplyr")
+install.packages("NatParksPalettes")
 
 
 library(tidyverse)
@@ -49,8 +49,6 @@ cleaned_SP4 <- SubProject4 |>
   mutate(Treatment = 
            case_when(Treatment == "Costal" ~ "Coastal",
             Treatment == "No" ~ "Control", TRUE ~ Treatment))
-
-
 
 SP4_SpeciesList <- left_join(cleaned_SP4, SpeciesList, by = "Species Code")
 view(SP4_SpeciesList)
@@ -91,11 +89,12 @@ summary
 #Time to make graphs and check out what data looks like.
 
 ggplot(SP4_SpeciesList_cleaned) +
-  aes(x = Treatment, y = SpeciesHeight, fill = Nativity) +
+  aes(x = Treatment, y = SpeciesHeight, fill = SpeciesCode) +
   geom_boxplot()+
+  facet_wrap(~Nativity)+
   labs(x = "Treatment", y = "Species Height")
 
-#I made this boxplot on the raw data to understand the relationship between treatments, height, and nativity. The NonnNative plants have a higher median than the Native plants within coastal and inland treatments. The control treatment has similar medians for native and non-native plants. 
+#I made this boxplot on the raw data to understand the relationship between species code, treatments, height, and nativity. The NonnNative plants tend to grow taller than the Native plants within coastal and inland treatments. The control treatment has similar medians for native and non-native plants. 
 
 ggplot(SP4_SpeciesList_cleaned)+
   aes(x = Treatment, y = SpeciesHeight) +
