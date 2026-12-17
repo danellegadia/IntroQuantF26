@@ -13,10 +13,10 @@ Soil Plant Assisted Migration (SPAM) data analysis using Subproject 4 data from 
 ## Installing and Loading Packages
 
 ```{r}
-install.packages("tidyverse") 
-install.packages("readxl")
-install.packages("dplyr")
-install.packages("NatParksPalettes")
+#install.packages("tidyverse") 
+#install.packages("readxl")
+#install.packages("dplyr")
+#install.packages("NatParksPalettes")
 
 
 library(tidyverse)
@@ -123,7 +123,7 @@ ggpubr::ggqqplot(residuals(log_mdl_aov))
 #This QQ plot of residuals for the logarithmic transformed ANOVA model. Model residuals look mostly normal but there are outliers at the lower left tail. This shows that there is a left skew.  
 
 shapiro.test(residuals(log_mdl_aov))
-#Although the QQ plot shows the residuals are mostly normal, the Shapiro Wilk test shows that the data is not perfectly normally distributed (p < 0.05). This shows that the model ultimately fails the test of normality, possibly due to the outliers that were shown in the QQ plot. Because the data passed 2/3 tests (QQ plot test and the residual vs fitted plot test) I am confident I can use the logarithmic transformed data for analysis. 
+#Although the QQ plot shows the residuals are mostly normal, the Shapiro Wilk test shows that the data is not perfectly normally distributed (p < 0.05). This shows that the model ultimately fails the test of normality, possibly due to the outliers that were shown in the QQ plot. Because the data passed 2/3 tests (QQ plot test and the residual vs fitted plot test) I am still able to use the logarithmic transformed data for analysis.  
 
 ```
 
@@ -136,10 +136,10 @@ shapiro.test(residuals(log_mdl_aov))
 mdl_aov  <- aov(log(SpeciesHeight) ~ Treatment + Nativity + SpeciesCode, 
                 data = SP4_SpeciesList_cleaned)
 anova(mdl_aov)
-#Model that represents species code as the blocking factor. Results show treatment and species code are most signficant (p < 0.05) factors that affect height. Nativity does not significantly affect height. Treatment has a significant but minimal effect on height. Whereas, species code has a signficiant and large effect on height. Next step is to run a Tukey test to compare the differnces between the signficant groups.  
+#Model that represents species code as the blocking factor. Results show treatment and species code are most signficant (p < 0.05) factors that affect height. Nativity does not significantly affect height. Treatment has a significant effect on height. Whereas, species code has a signficiant and large effect on height. Next step, I ran a Tukey test to compare the differnces between the signficant groups.
 
 TukeyHSD(mdl_aov)
-#Tukey HSD test was conducted to better understand the significant groups of the ANOVA model.Results for nativity are not significant. Results for species code is signficant, however, this was the blocking factor of the analysis and not considered main effect for the analysis. Results show that the difference between inland-coastal height is significant (p < 0.05) however this p value is marginally below the significance threshold. The difference in height between inland-control is mariginally higher than the signficance threshold. Therefore the data doesn't truly show that inland treatments have a stronger effect between coastal and control, since the differences are similar. 
+#Tukey HSD test was conducted to better understand the significant groups of the ANOVA model. Results for nativity are not significant. Results for species code is signficant, however, this was the blocking factor of the analysis and not considered main effect for the analysis. Results show that the difference between inland-coastal height is significant (p < 0.05) however this p value is marginally below the significance threshold. The difference in height between inland-control is mariginally higher than the signficance threshold. Therefore the data shows that inland treatment tends to effect plant height more than coastal and control treatments.
 ```
 
 ## ANOVA - Figures
@@ -202,7 +202,7 @@ ggpubr::ggqqplot(residuals(mdl_log))
 mdl_log <- lm(log(`Spp Height`) ~ log (`Spp Count`) * Nativity, 
               data = SP4_SpeciesList)
 summary(mdl_log)
-#Model for a linear regression of log species count, log species height, and interaction with nativity. For native plants, height increases with species count. The equation for native plants is: y=0.25x+1.40. The equation for nonnative plants is y=0.10x+1.71. Nonnative plants have a flatter slope but still shows a positve relationshio with height and species abundance. 
+#Model for a linear regression of log species count, log species height, and interaction with nativity. For native plants, height increases with species count. The equation for native plants is: y=0.25x+1.40. The equation for nonnative plants is y=0.10x+1.71. Nonnative plants have a flatter slope but still shows a positve relationship with height and species abundance. 
 ```
 
 ## Regression - Figures
